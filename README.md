@@ -41,6 +41,9 @@ TLS library, which writes it to a file when `SSLKEYLOGFILE` is set before launch
 `smoke-test.sh` and `capture-engine.sh` require `sudo` once, for the raw capture
 socket. The launched application runs as the invoking user, not as root.
 
+On Windows, live capture uses the built-in `pktmon` instead of a raw socket; run
+`capture-windows.ps1` from an elevated PowerShell (see RUNBOOK.md, "Windows").
+
 ## Capture surface
 
 | Stage | Linux | Windows | macOS |
@@ -56,7 +59,7 @@ socket. The launched application runs as the invoking user, not as root.
 | TLS | 1.3 (AES-128/256-GCM, ChaCha20-Poly1305) | TLS 1.2, QUIC / HTTP-3 |
 | HTTP | HTTP/2 with HPACK | HTTP/1.1 framing |
 | Body encoding | gzip, deflate, brotli | zstd |
-| Capture file | classic pcap (Ethernet, Linux SLL/SLL2, raw, null) | pcapng |
+| Capture file | classic pcap and pcapng (Ethernet, Linux SLL/SLL2, raw, null) | — |
 
 Validated end to end against `claude.ai` over Brave: the prompt and the streamed
 assistant response were both recovered from pinned, fully encrypted HTTP/2 traffic.

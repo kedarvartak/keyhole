@@ -33,15 +33,16 @@ const (
 	dltLinuxSLL2 = 276 // tcpdump -i any (libpcap >= 1.10) — the common case now
 )
 
-// readPcap parses a classic pcap file into TCP segments. Returns a clear error
-// for the formats we don't handle (e.g. pcapng) rather than silent garbage.
+// readPcap parses a capture file into TCP segments. It handles both classic
+// pcap (tcpdump, libpcap) and pcapng (the format Windows `pktmon etl2pcap`
+// emits), so the same binary reads captures from every platform.
 func readPcap(path string) ([]Segment, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 	if len(raw) < 24 {
-		return nil, fmt.Errorf("file too short to be a pcap")
+		return nil, fmt.Errorf("file too short to be a capture")
 	}
 
 	magic := binary.BigEndian.Uint32(raw[0:4])
@@ -51,11 +52,10 @@ func readPcap(path string) ([]Segment, error) {
 		bo = binary.BigEndian
 	case 0xd4c3b2a1, 0x4d3cb2a1: // little-endian variants
 		bo = binary.LittleEndian
-	case 0x0a0d0d0a:
-		return nil, fmt.Errorf("this is a pcapng file; capture to classic pcap " +
-			"(tcpdump writes classic by default; on Windows use `pktmon etl2pcap`)")
+	case 0x0a0d0d0a: // pcapng Section Header Block
+		return parsePcapng(raw)
 	default:
-		return nil, fmt.Errorf("not a pcap file (magic %08x)", magic)
+		return nil, fmt.Errorf("not a pcap/pcapng file (magic %08x)", magic)
 	}
 
 	linkType := bo.Uint32(raw[20:24])

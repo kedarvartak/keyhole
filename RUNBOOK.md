@@ -76,10 +76,57 @@ were decoded. When nothing is printed, the cause is stated explicitly.
 | `UDP/443 QUIC frames ... NOT decoded` | Traffic used HTTP-3 | Add `--disable-quic` |
 | Decoded but a body is unreadable | Body uses `zstd` (not yet supported) | Known limitation |
 
+## Windows
+
+Windows has no raw-socket live capture; it uses the built-in `pktmon` to record and
+`keyhole` to decode. No Wireshark is required. `pktmon etl2pcap` produces pcapng, which
+`keyhole` reads directly.
+
+```mermaid
+flowchart TD
+    S["Set SSLKEYLOGFILE"] --> P["pktmon start --capture"]
+    P --> A["Launch a fresh Chrome/Edge<br/>(inherits the variable)"]
+    A --> U["Use the app, then press ENTER"]
+    U --> T["pktmon stop"]
+    T --> C["pktmon etl2pcap -> capture.pcapng"]
+    C --> D["keyhole.exe -pcap capture.pcapng -keylog ..."]
+```
+
+Build (on Windows with Go installed, or cross-compile from Linux):
+
+```powershell
+cd engine; go build -o ..\keyhole.exe .          # on Windows
+```
+```bash
+CGO_ENABLED=0 GOOS=windows go build -o keyhole.exe .   # cross-compile from Linux
+```
+
+Capture, from an elevated PowerShell at the repository root:
+
+```powershell
+.\capture-windows.ps1 -HostFilter claude `
+  "C:\Program Files\Google\Chrome\Application\chrome.exe" `
+  --user-data-dir=$env:TEMP\kh-capture --disable-quic https://claude.ai
+```
+
+Send one message, press ENTER, and the decrypted requests and responses print. The
+capture is kept at `%TEMP%\ai-capture.pcapng` for offline re-analysis:
+
+```powershell
+.\keyhole.exe -pcap $env:TEMP\ai-capture.pcapng -keylog $env:TEMP\ai-sslkeys.log -v
+```
+
+The same procedure applies to the Claude and ChatGPT desktop applications: quit any
+running instance first (they are single-instance and otherwise ignore the variable),
+then launch the application from the script so it inherits `SSLKEYLOGFILE`.
+
 ## Cleanup
 
 The capture and key log contain a live session token and prompt.
 
 ```bash
-sudo rm -f /tmp/ai-sslkeys.log /tmp/ai-capture.pcap
+sudo rm -f /tmp/ai-sslkeys.log /tmp/ai-capture.pcap          # Linux
+```
+```powershell
+Remove-Item $env:TEMP\ai-sslkeys.log, $env:TEMP\ai-capture.etl, $env:TEMP\ai-capture.pcapng   # Windows
 ```
