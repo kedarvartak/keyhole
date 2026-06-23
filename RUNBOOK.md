@@ -74,7 +74,6 @@ were decoded. When nothing is printed, the cause is stated explicitly.
 | `no logged keys for this client_random` | App started before logging, or reused an instance | Use a fresh `--user-data-dir` |
 | `no ClientHello (partial capture)` | Connection predates capture start | Start capture before the app |
 | `UDP/443 QUIC frames ... NOT decoded` | Traffic used HTTP-3 | Add `--disable-quic` |
-| Decoded but a body is unreadable | Body uses `zstd` (not yet supported) | Known limitation |
 
 ## Windows
 

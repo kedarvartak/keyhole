@@ -58,7 +58,7 @@ On Windows, live capture uses the built-in `pktmon` instead of a raw socket; run
 |-------|-----------|---------|
 | TLS | 1.3 (AES-128/256-GCM, ChaCha20-Poly1305) | TLS 1.2, QUIC / HTTP-3 |
 | HTTP | HTTP/2 with HPACK | HTTP/1.1 framing |
-| Body encoding | gzip, deflate, brotli | zstd |
+| Body encoding | gzip, deflate, brotli, zstd | — |
 | Capture file | classic pcap and pcapng (Ethernet, Linux SLL/SLL2, raw, null) | — |
 
 Validated end to end against `claude.ai` over Brave: the prompt and the streamed

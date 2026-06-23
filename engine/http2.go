@@ -13,6 +13,7 @@ import (
 	"io"
 
 	"github.com/andybalholm/brotli"
+	"github.com/klauspost/compress/zstd"
 	"golang.org/x/net/http2/hpack"
 )
 
@@ -144,6 +145,13 @@ func maybeDecompress(m *Message) []byte {
 	case "br": // Cloudflare serves claude.ai responses brotli-compressed
 		if b, err := io.ReadAll(brotli.NewReader(bytes.NewReader(m.Body))); err == nil && len(b) > 0 {
 			return b
+		}
+	case "zstd": // some claude.ai API JSON responses
+		if dec, err := zstd.NewReader(nil); err == nil {
+			defer dec.Close()
+			if b, err := dec.DecodeAll(m.Body, nil); err == nil && len(b) > 0 {
+				return b
+			}
 		}
 	}
 	return m.Body

@@ -98,7 +98,7 @@ fingerprint, so traffic remains correlatable and the output is safe to store.
 |-------|-----------|---------|
 | TLS | 1.3: AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305 | TLS 1.2 |
 | HTTP | HTTP/2 with HPACK | HTTP/1.1 |
-| Body encoding | gzip, deflate, brotli | zstd |
+| Body encoding | gzip, deflate, brotli, zstd | — |
 | Capture file | classic pcap and pcapng; Ethernet, Linux SLL/SLL2, raw, null | — |
 | Transport | TCP | QUIC / HTTP-3 (counted, not decoded) |
 | Reassembly | clean single-conversation streams | adversarial reordering, lost-segment recovery |
