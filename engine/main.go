@@ -1,8 +1,8 @@
 package main
 
-// omixy-decrypt — capture-then-decrypt with no Wireshark/tshark dependency.
+// oximy-decrypt — capture-then-decrypt with no Wireshark/tshark dependency.
 //
-//   omixy-decrypt -pcap traffic.pcap -keylog keys.txt [-filter claude]
+//   oximy-decrypt -pcap traffic.pcap -keylog keys.txt [-filter claude]
 //
 // It reads a classic pcap (e.g. from `tcpdump -i any` or Windows `pktmon`),
 // matches each TLS 1.3 connection to the session secrets the app logged via
@@ -37,8 +37,8 @@ func main() {
 
 	if *pcapPath == "" && !*capture {
 		fmt.Fprintln(os.Stderr, "usage:")
-		fmt.Fprintln(os.Stderr, "  omixy-decrypt -pcap FILE [-keylog FILE] [-filter STR] [-no-redact]")
-		fmt.Fprintln(os.Stderr, "  sudo omixy-decrypt -capture [-filter STR] -- <app> [args...]   (Linux, no tcpdump)")
+		fmt.Fprintln(os.Stderr, "  oximy-decrypt -pcap FILE [-keylog FILE] [-filter STR] [-no-redact]")
+		fmt.Fprintln(os.Stderr, "  sudo oximy-decrypt -capture [-filter STR] -- <app> [args...]   (Linux, no tcpdump)")
 		os.Exit(2)
 	}
 

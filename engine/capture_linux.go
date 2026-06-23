@@ -120,7 +120,7 @@ func liveCapture(iface string, child []string, keylogPath, filter, savePath stri
 	}
 	fmt.Fprintln(os.Stderr, "; decrypting…")
 	if pcap != nil {
-		fmt.Fprintf(os.Stderr, "saved pcap → %s  (re-run offline: ./omixy-decrypt -pcap %s -keylog %s -v)\n",
+		fmt.Fprintf(os.Stderr, "saved pcap → %s  (re-run offline: ./oximy-decrypt -pcap %s -keylog %s -v)\n",
 			savePath, savePath, keylogPath)
 	}
 	decodeAndPrint(segs, keylogPath, filter, red)

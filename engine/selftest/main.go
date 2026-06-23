@@ -1,6 +1,6 @@
 // selftest generates a REAL TLS 1.3 + HTTP/2 exchange, captures the on-wire
 // ciphertext by teeing the TCP connection, writes a classic pcap and the
-// SSLKEYLOGFILE the client logged, then leaves both on disk so the omixy-decrypt
+// SSLKEYLOGFILE the client logged, then leaves both on disk so the oximy-decrypt
 // binary can be run against them. It proves the decode path end to end without
 // needing root/tcpdump.
 package main
