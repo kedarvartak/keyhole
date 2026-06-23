@@ -1,0 +1,11 @@
+# Build artifacts
+/keyhole
+/keyhole.exe
+/keyhole-mac
+engine/keyhole
+engine/keyhole.exe
+
+# Capture artifacts (contain live session tokens and prompts)
+*.pcap
+*.keys
+*sslkeys*
