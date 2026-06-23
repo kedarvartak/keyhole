@@ -13,7 +13,7 @@ go build -o ..\keyhole.exe .
 cd ..
 ```
 
-![go build](doc_images/go-build.png)
+![go build](images/go-build.png)
 
 ---
 
@@ -36,7 +36,7 @@ The Store (MSIX) build of Claude desktop only picks up environment variables fro
 
 **Sign out of Windows and sign back in** (or reboot), then re-open an elevated PowerShell.
 
-![set env](doc_images/set-env.png)
+![set env](images/set-env.png)
 
 ---
 
@@ -73,7 +73,7 @@ The rule is **reversible** — remove it in step 7 once the capture is done.
 Fully quit Claude first: right-click the tray icon → **Quit**, then confirm in Task Manager
 that no Claude processes remain.
 
-![task manager](doc_images/claude-task-manager.png)
+![task manager](images/claude-task-manager.png)
 
 Start the capture from `F:\omixy\keyhole` (or wherever you cloned the repo):
 
@@ -81,11 +81,11 @@ Start the capture from `F:\omixy\keyhole` (or wherever you cloned the repo):
 pktmon start --capture --pkt-size 0 --file-name "$env:TEMP\ai-capture.etl"
 ```
 
-![pktmon start](doc_images/pktmon-start.png)
+![pktmon start](images/pktmon-start.png)
 
 Open Claude from the Start menu, send a message, and wait for the full reply.
 
-![claude input](doc_images/claude-input.png)
+![claude input](images/claude-input.png)
 
 Then stop the capture and convert:
 
@@ -94,7 +94,7 @@ pktmon stop
 pktmon etl2pcap "$env:TEMP\ai-capture.etl" -o "$env:TEMP\ai-capture.pcapng"
 ```
 
-![pktmon stop](doc_images/pktmon-stop.png)
+![pktmon stop](images/pktmon-stop.png)
 
 ---
 
@@ -121,9 +121,9 @@ Select-String -Path decoded.txt -Pattern 'hello'
 The `>>> REQUEST` line holds the request body (`"prompt":"..."`); the paired `<<< RESPONSE`
 below it is Claude's reply.
 
-![hi prompt result](doc_images/hi-prompt.png)
+![hi prompt result](images/hi-prompt.png)
 
-![full result](doc_images/result.png)
+![full result](images/result.png)
 
 ---
 

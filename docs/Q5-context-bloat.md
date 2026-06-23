@@ -14,11 +14,11 @@ this note is how.
 
 For example - lets inspect the session that we used for coding this entire project
 
-![alt text](image.png)
+![alt text](images/image.png)
 
-![alt text](image-1.png)
+![alt text](images/image-1.png)
 
-![alt text](image-2.png)
+![alt text](images/image-2.png)
 
 ## What this is
 
