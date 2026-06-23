@@ -1,4 +1,4 @@
-# From scoped to global capture, and how keys are separated
+# From scoped to global capture, and how keys are separated - Future Scope
 
 ## The question
 
