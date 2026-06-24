@@ -246,25 +246,37 @@ func daemonCapture(iface, keylogPath, filter, savePath string, interval time.Dur
 
 	fmt.Fprintf(os.Stderr, "oximy daemon running — decoding every %v (SIGTERM to stop)\n", interval)
 
-	// TODO: implement the decode-tick loop below.
-	// The loop should:
-	//   1. Fire every `interval` using a time.Ticker.
-	//   2. On each tick: atomically snapshot (and optionally clear) the segment
-	//      buffer under `mu`, then call decodeAndPrintSeen with a `seen` map that
-	//      persists across ticks so already-printed connections are skipped.
-	//   3. Exit cleanly on SIGINT or SIGTERM: close(stop), unix.Close(fd), and
-	//      do one final decode pass before returning nil.
-	//
-	// Hint — seen map lives outside the loop:
-	//   seen := map[string]bool{}
-	//
-	// Hint — atomic snapshot pattern:
-	//   mu.Lock(); snapshot := segs; segs = nil; mu.Unlock()
-	//   (clearing segs keeps RAM bounded; connections already in seen won't reprint)
+	seen := map[string]bool{}
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
 
-	close(stop)
-	unix.Close(fd)
-	return nil
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
+
+	decode := func() {
+		mu.Lock()
+		snapshot := segs
+		// Keep segs rather than clearing it: in-flight HTTP/2 connections whose
+		// ClientHello arrived in this window but whose response hasn't yet will
+		// get another shot on the next tick. The seen map prevents reprinting
+		// completed connections, so we don't pay a correctness cost for keeping them.
+		mu.Unlock()
+		if len(snapshot) > 0 {
+			decodeAndPrintSeen(snapshot, keylogPath, filter, red, seen)
+		}
+	}
+
+	for {
+		select {
+		case <-ticker.C:
+			decode()
+		case <-sig:
+			close(stop)
+			unix.Close(fd)
+			decode() // final pass on whatever was in flight at shutdown
+			return nil
+		}
+	}
 }
 
 // runChild launches the app with SSLKEYLOGFILE set, dropping to the sudo-invoking
