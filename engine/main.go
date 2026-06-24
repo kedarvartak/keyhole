@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 )
 
 var errUnsupportedSuite = errors.New("unsupported cipher suite (TLS 1.3 AES-GCM / ChaCha20 only)")
@@ -26,23 +27,33 @@ func main() {
 	pcapPath := flag.String("pcap", "", "decode an existing .pcap file")
 	capture := flag.Bool("capture", false, "capture live (Linux, needs sudo) instead of -pcap; "+
 		"args after -- are run as the app, e.g. -capture -- curl https://claude.ai")
-	iface := flag.String("iface", "any", "interface to capture on (with -capture)")
+	daemon := flag.Bool("daemon", false, "run as a persistent background daemon (no child process, no exit on Ctrl-C; use with systemd)")
+	iface := flag.String("iface", "any", "interface to capture on (with -capture or -daemon)")
 	savePath := flag.String("save", "/tmp/ai-capture.pcap", "in -capture mode, also write the raw pcap here for re-analysis")
 	keylogPath := flag.String("keylog", "/tmp/ai-sslkeys.log", "path to the SSLKEYLOGFILE")
 	filter := flag.String("filter", "", "only print messages whose :authority/host contains this substring")
 	noRedact := flag.Bool("no-redact", false, "print auth tokens & cookies in full (DANGER)")
 	verbose := flag.Bool("v", false, "per-connection diagnostics (why nothing decoded)")
+	interval := flag.Duration("interval", 30*time.Second, "how often to decode and print in -daemon mode")
 	flag.Parse()
 	verboseDiag = *verbose
 
-	if *pcapPath == "" && !*capture {
+	if *pcapPath == "" && !*capture && !*daemon {
 		fmt.Fprintln(os.Stderr, "usage:")
 		fmt.Fprintln(os.Stderr, "  oximy-decrypt -pcap FILE [-keylog FILE] [-filter STR] [-no-redact]")
 		fmt.Fprintln(os.Stderr, "  sudo oximy-decrypt -capture [-filter STR] -- <app> [args...]   (Linux, no tcpdump)")
+		fmt.Fprintln(os.Stderr, "  sudo oximy-decrypt -daemon [-interval 30s] [-keylog FILE]       (system-wide, runs until SIGTERM)")
 		os.Exit(2)
 	}
 
 	red := NewRedactor(*noRedact)
+
+	if *daemon {
+		if err := daemonCapture(*iface, *keylogPath, *filter, *savePath, *interval, red); err != nil {
+			fatal("%v", err)
+		}
+		return
+	}
 
 	if *capture {
 		if err := liveCapture(*iface, flag.Args(), *keylogPath, *filter, *savePath, red); err != nil {
@@ -56,6 +67,42 @@ func main() {
 		fatal("reading pcap: %v", err)
 	}
 	decodeAndPrint(segs, *keylogPath, *filter, red)
+}
+
+// decodeAndPrintSeen is the daemon variant of decodeAndPrint. It skips any
+// connection whose client_random is already in seen (already printed), and adds
+// newly printed connections to seen. This prevents the same HTTP/2 connection
+// from being printed twice across consecutive decode ticks.
+//
+// Limitation: only the first decode of each long-lived connection is printed.
+// Subsequent requests on the same TLS session are missed until the connection
+// closes and a new one opens. Acceptable for v1; a stream-ID watermark would
+// fix it in a future iteration.
+func decodeAndPrintSeen(segs []Segment, keylogPath, filter string, red *Redactor, seen map[string]bool) {
+	kl, err := loadKeylog(keylogPath)
+	if err != nil || len(kl) == 0 {
+		return // keylog not ready yet — app hasn't started or written keys
+	}
+	conns := reassemble(segs)
+	for _, c := range conns {
+		// Identify the connection by its client_random before decrypting.
+		recsA, recsB := frameRecords(c.bytesA), frameRecords(c.bytesB)
+		cr := clientRandomOf(recsA)
+		if cr == nil {
+			cr = clientRandomOf(recsB)
+		}
+		if cr == nil {
+			continue
+		}
+		key := hexEncode(cr)
+		if seen[key] {
+			continue
+		}
+		n, _, _ := decryptConnection(c, kl, filter, red)
+		if n > 0 {
+			seen[key] = true
+		}
+	}
 }
 
 // decodeAndPrint is the shared back half: match the captured segments to the

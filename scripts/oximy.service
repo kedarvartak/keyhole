@@ -1,0 +1,22 @@
+[Unit]
+Description=Oximy – system-wide TLS traffic capture daemon
+Documentation=https://github.com/kedarvartak/omixy
+After=network.target
+
+[Service]
+Type=simple
+# keyhole needs a raw socket; run as root rather than requesting CAP_NET_RAW
+# so that it can also write to /var/log/oximy without extra ACL work.
+ExecStart=/usr/local/bin/keyhole \
+    -daemon \
+    -keylog /var/log/oximy/sslkeys.log \
+    -save   /var/log/oximy/capture.pcap \
+    -interval 30s
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=oximy
+
+[Install]
+WantedBy=multi-user.target
