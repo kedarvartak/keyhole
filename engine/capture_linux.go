@@ -168,6 +168,105 @@ func udp443(b []byte) bool {
 	return sp == 443 || dp == 443
 }
 
+// daemonCapture runs as a persistent system-wide capture daemon.
+// It opens the same raw AF_PACKET socket as liveCapture but never launches a
+// child process and never exits until SIGTERM/SIGINT (i.e., systemd stop).
+//
+// Every `interval` it snapshots the segment buffer, calls decodeAndPrintSeen,
+// and records which connections have already been printed — so the same TLS
+// handshake is never printed twice across ticks.
+//
+// The pcap file (savePath) is opened in append mode so that prior captures
+// survive a daemon restart without being overwritten.
+func daemonCapture(iface, keylogPath, filter, savePath string, interval time.Duration, red *Redactor) error {
+	fd, err := unix.Socket(unix.AF_PACKET, unix.SOCK_RAW, int(htons(unix.ETH_P_ALL)))
+	if err != nil {
+		return fmt.Errorf("opening raw socket (run with sudo): %w", err)
+	}
+
+	var pcap *os.File
+	if savePath != "" {
+		f, err := os.OpenFile(savePath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o640)
+		if err == nil {
+			// Write the pcap global header only when creating a new file.
+			if info, _ := f.Stat(); info.Size() == 0 {
+				writePcapHeader(f)
+			}
+			pcap = f
+			defer pcap.Close()
+		}
+	}
+
+	if iface != "" && iface != "any" {
+		ifi, err := net.InterfaceByName(iface)
+		if err != nil {
+			unix.Close(fd)
+			return fmt.Errorf("interface %q: %w", iface, err)
+		}
+		ll := &unix.SockaddrLinklayer{Protocol: htons(unix.ETH_P_ALL), Ifindex: ifi.Index}
+		if err := unix.Bind(fd, ll); err != nil {
+			unix.Close(fd)
+			return fmt.Errorf("bind %s: %w", iface, err)
+		}
+	}
+
+	var mu sync.Mutex
+	var segs []Segment
+	stop := make(chan struct{})
+
+	// Packet capture goroutine — identical to liveCapture's goroutine.
+	go func() {
+		buf := make([]byte, 65536)
+		for {
+			n, _, err := unix.Recvfrom(fd, buf, 0)
+			if err != nil {
+				select {
+				case <-stop:
+					return
+				default:
+					return
+				}
+			}
+			if n <= 0 {
+				continue
+			}
+			if pcap != nil {
+				writePcapRecord(pcap, buf[:n])
+			}
+			if seg, ok := parseFrame(dltEN10MB, buf[:n]); ok {
+				p := make([]byte, len(seg.Payload))
+				copy(p, seg.Payload)
+				seg.Payload = p
+				mu.Lock()
+				segs = append(segs, seg)
+				mu.Unlock()
+			}
+		}
+	}()
+
+	fmt.Fprintf(os.Stderr, "oximy daemon running — decoding every %v (SIGTERM to stop)\n", interval)
+
+	// TODO: implement the decode-tick loop below.
+	// The loop should:
+	//   1. Fire every `interval` using a time.Ticker.
+	//   2. On each tick: atomically snapshot (and optionally clear) the segment
+	//      buffer under `mu`, then call decodeAndPrintSeen with a `seen` map that
+	//      persists across ticks so already-printed connections are skipped.
+	//   3. Exit cleanly on SIGINT or SIGTERM: close(stop), unix.Close(fd), and
+	//      do one final decode pass before returning nil.
+	//
+	// Hint — seen map lives outside the loop:
+	//   seen := map[string]bool{}
+	//
+	// Hint — atomic snapshot pattern:
+	//   mu.Lock(); snapshot := segs; segs = nil; mu.Unlock()
+	//   (clearing segs keeps RAM bounded; connections already in seen won't reprint)
+
+	close(stop)
+	unix.Close(fd)
+	return nil
+}
+
 // runChild launches the app with SSLKEYLOGFILE set, dropping to the sudo-invoking
 // user if we're root, and waits for it (or Ctrl-C, which kills it).
 func runChild(child []string, keylogPath string) {
