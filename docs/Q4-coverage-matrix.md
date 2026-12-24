@@ -11,7 +11,7 @@
 | `curl` (Windows, built-in) | Windows 10/11 `curl.exe` | **Schannel** | **No** | Major trap: the same `curl` command works on Linux but not on Windows, because the Windows build uses Schannel, which has no key log. |
 | Other GnuTLS tools | wget, some apt tooling | GnuTLS | **Yes** | Version-dependent. |
 | Node CLIs | npm, and most Node-based agents | OpenSSL statically in node | **No** | The #1 trap: "it's OpenSSL, so the switch works" is false. Node never wired the variable. Needs `--tls-keylog`, the `keylog` event, or eBPF. |
-| Python tools | requests, httpx, the openai SDK | CPython `ssl` over OpenSSL | **No** | `SSLContext.keylog_filename` exists but is not read from the environment. Same OpenSSL-assumption trap. |
+| Python tools | `urllib` | CPython `ssl` over OpenSSL | **Yes** | Since 3.8, `ssl.create_default_context()` reads the variable (confirmed on 3.12.3, see [study](../study/README.md)). Libraries that build their own `SSLContext` may not. |
 | Go CLIs | docker, kubectl, gh, terraform, ollama | pure-Go `crypto/tls` | **No** | Not OpenSSL at all. Own TLS stack ignores the variable; eBPF is the fallback and Go's register ABI makes uprobes hard. |
 | Rust CLIs | rustls-based tools | rustls | **Partial** | `rustls::KeyLogFile` reads the variable only if the app constructs it; most don't. Inconsistent by design. |
 | Java / JVM | Gradle, JetBrains IDEs, JVM services | JSSE | **No** | Own stack; ignores the variable. Needs a Java agent or `-Djavax.net.debug`. |
@@ -23,7 +23,7 @@
 
 ## The traps, called out
 
-- **"It uses OpenSSL, so it works" is false.** Having the library isn't enough — the app must also turn the switch on, and Node/Python don't.
+- **"It uses OpenSSL, so it works" is false.** Having the library isn't enough — the app must also turn the switch on, and Node doesn't.
 - **curl gives two different answers.** Same command works on Linux (OpenSSL), fails on Windows (Schannel) — the TLS backend decides, not the command.
 - **An app already running is missed.** Re-launching just wakes the old instance, which never saw the variable, so the log stays empty — always fully quit first.
 - **A terminal captures nothing by itself.** You're capturing the program you run inside it, and `ssh`/`scp` aren't even TLS, so they're out entirely.

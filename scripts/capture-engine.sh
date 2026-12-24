@@ -11,7 +11,7 @@
 # only the capture socket is root. Send one message in the window, then Ctrl-C
 # here to stop and decrypt.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 if [ $# -eq 0 ]; then echo "usage: $0 <app-command> [args...]"; exit 1; fi
 
