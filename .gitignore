@@ -2,6 +2,8 @@
 /keyhole
 /keyhole.exe
 /keyhole-mac
+/keyhole-audit
+/keyhole-audit.exe
 engine/keyhole
 engine/keyhole.exe
 

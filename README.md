@@ -34,15 +34,28 @@ TLS library, which writes it to a file when `SSLKEYLOGFILE` is set before launch
 | Goal | Command |
 |------|---------|
 | Build the binary | `cd engine && go build -mod=vendor -o ../keyhole .` |
-| Verify the pipeline (no browser, ~5 s) | `./smoke-test.sh` |
-| Capture a real session | `HOSTFILTER=claude ./capture-engine.sh brave-browser --user-data-dir=/tmp/brave-capture --disable-quic https://claude.ai` |
+| Verify the pipeline (no browser, ~5 s) | `./scripts/smoke-test.sh` |
+| Capture a real session | `HOSTFILTER=claude ./scripts/capture-engine.sh brave-browser --user-data-dir=/tmp/brave-capture --disable-quic https://claude.ai` |
 | Decode a saved capture offline | `./keyhole -pcap /tmp/ai-capture.pcap -keylog /tmp/ai-sslkeys.log -filter claude` |
 
 `smoke-test.sh` and `capture-engine.sh` require `sudo` once, for the raw capture
 socket. The launched application runs as the invoking user, not as root.
 
 On Windows, live capture uses the built-in `pktmon` instead of a raw socket; run
-`capture-windows.ps1` from an elevated PowerShell (see RUNBOOK.md, "Windows").
+`scripts/capture-windows.ps1` from an elevated PowerShell (see [docs/demo-windows.md](docs/demo-windows.md)).
+
+## Audit a program for key exposure
+
+`engine/audit` checks whether a program contains the switch and whether it writes keys
+when asked. It needs no `sudo` and never prints a secret.
+
+```bash
+(cd engine && go build -mod=vendor -o ../keyhole-audit ./audit)
+./keyhole-audit scan /usr/bin/curl
+./keyhole-audit probe -- curl -sS -o /dev/null https://example.com
+```
+
+Results from a first pilot are in [study/README.md](study/README.md).
 
 ## Capture surface
 
@@ -68,12 +81,13 @@ assistant response were both recovered from pinned, fully encrypted HTTP/2 traff
 
 | Document | Purpose |
 |----------|---------|
-| [docs/APPROACH.md](docs/APPROACH.md) | Technical method and key derivation |
-| [docs/BOUNDARIES.md](docs/BOUNDARIES.md) | What the method captures, what it cannot, and fallbacks |
-| [docs/DEMO.md](docs/DEMO.md) | Presentation script |
-| [RUNBOOK.md](RUNBOOK.md) | Step-by-step live capture |
+| [study/README.md](study/README.md) | Pilot study: which clients still expose TLS session keys |
+| [docs/Q1-approach.md](docs/Q1-approach.md) | Technical method |
+| [docs/Q2-cert-pinning.md](docs/Q2-cert-pinning.md) | Why certificate pinning does not apply |
+| [docs/Q3-process-attribution.md](docs/Q3-process-attribution.md) | Matching traffic to a process |
+| [docs/Q4-coverage-matrix.md](docs/Q4-coverage-matrix.md) | Which TLS stacks honor the switch |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | Step-by-step live capture |
 | [engine/README.md](engine/README.md) | Engine internals, build, and flags |
-| [blog.md](blog.md) | Concept and rationale |
 
 ## Handling note
 

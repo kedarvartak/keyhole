@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-24",
+  "platform": "Linux x86-64, one workstation, umask 0002",
+  "static": {
+    "method": "fixed-string search for SSLKEYLOGFILE in executables and shared objects larger than 15 MB under common install paths",
+    "files_scanned": 105,
+    "files_with_switch": 18,
+    "breakdown": [
+      { "category": "desktop application, main executable", "files": 9, "distinct_products": 9 },
+      { "category": "developer CLI, including repeated copies and versions", "files": 7, "distinct_products": 2 },
+      { "category": "typesetting tool", "files": 1, "distinct_products": 1 },
+      { "category": "traffic analyser library that reads key logs", "files": 1, "distinct_products": 1 }
+    ],
+    "names_withheld": true
+  },
+  "dynamic": {
+    "method": "one run per client with SSLKEYLOGFILE set, one HTTPS request to https://example.com",
+    "runs": [
+      {
+        "client": "Brave (package 1.101.67), headless, fresh profile",
+        "keys_written": true, "file_mode": "0600", "other_readable": false, "connections": 23,
+        "labels": { "CLIENT_RANDOM": 4, "CLIENT_HANDSHAKE_TRAFFIC_SECRET": 19, "SERVER_HANDSHAKE_TRAFFIC_SECRET": 19, "CLIENT_TRAFFIC_SECRET_0": 19, "SERVER_TRAFFIC_SECRET_0": 19, "EXPORTER_SECRET": 19 }
+      },
+      {
+        "client": "curl 8.5.0, OpenSSL 3.0.13",
+        "keys_written": true, "file_mode": "0664", "other_readable": true, "connections": 1,
+        "labels": { "CLIENT_HANDSHAKE_TRAFFIC_SECRET": 1, "SERVER_HANDSHAKE_TRAFFIC_SECRET": 1, "CLIENT_TRAFFIC_SECRET_0": 1, "SERVER_TRAFFIC_SECRET_0": 1, "EXPORTER_SECRET": 1 }
+      },
+      {
+        "client": "Python 3.12.3 urllib, OpenSSL 3.0.13",
+        "keys_written": true, "file_mode": "0664", "other_readable": true, "connections": 1,
+        "labels": { "CLIENT_HANDSHAKE_TRAFFIC_SECRET": 1, "SERVER_HANDSHAKE_TRAFFIC_SECRET": 1, "CLIENT_TRAFFIC_SECRET_0": 1, "SERVER_TRAFFIC_SECRET_0": 1, "EXPORTER_SECRET": 1 }
+      },
+      { "client": "Node.js 22.22.0 fetch", "keys_written": false, "connections": 0, "labels": {} }
+    ]
+  }
+}

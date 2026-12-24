@@ -4,7 +4,7 @@
 # curl (which honors SSLKEYLOGFILE like Chromium) as the app, captures the one
 # request, and prints it back decrypted. One sudo, no background race.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 URL="${1:-https://www.anthropic.com/}"
 KEY=/tmp/ai-sslkeys.log
